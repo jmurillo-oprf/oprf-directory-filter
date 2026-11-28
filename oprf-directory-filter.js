@@ -1,5 +1,5 @@
 /*!
- * OPRF Chamber directory filter panel, v1
+ * OPRF Chamber directory filter panel, v1.1
  * A stopgap until ChamberHive adds combined filters to the directory page.
  *
  * Shows a search box, category, business district and business identity
@@ -542,7 +542,7 @@
   function injectStyles() {
     if (document.getElementById('oprf-df-styles')) { return; }
     var css = [
-      '.oprf-df{max-width:1220px;margin:0 auto;padding:8px 24px 56px;color:var(--color-text,#1f1d1b);font-family:var(--of-sans,inherit)}',
+      '.oprf-df{max-width:1220px;margin:0 auto;padding:0;color:var(--color-text,#1f1d1b);font-family:var(--of-sans,inherit)}',
       '.oprf-df__search{margin:0 0 16px}',
       '.oprf-df__search input{width:100%}',
       '.oprf-df__panel{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:28px 48px;padding:28px 32px;background:var(--color-surface,#fff);border:1px solid var(--color-border,#e6cdb5)}',
@@ -559,14 +559,15 @@
       '.oprf-df__clear{padding:4px 6px;border:0;background:none;font:inherit;font-size:14px;color:var(--color-accent,#8f2d25);text-decoration:underline;cursor:pointer}',
       '.oprf-df__status{margin:24px 0 12px;font-size:15px;color:var(--color-muted,#67625d)}',
       '.oprf-df__error{margin:24px 0 12px;font-size:15px}',
-      '.oprf-df__grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}',
+      '.oprf-df__grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(280px,100%),1fr));gap:12px}',
       '.oprf-df__grid[aria-busy="true"]{opacity:.55}',
       '.oprf-df__empty{padding:32px 24px;text-align:center;background:var(--color-surface,#fff);border:1px solid var(--color-border,#e6cdb5)}',
       '.oprf-df__empty p{margin:0 0 16px}',
       '.oprf-df__more{display:block;margin:24px auto 0}',
       '.oprf-df__sr{position:absolute!important;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}',
       '.oprf-df [hidden]{display:none!important}',
-      '@media (max-width:860px){.oprf-df{padding:8px 16px 40px}.oprf-df__panel{grid-template-columns:1fr;gap:8px;padding:22px 20px}.oprf-df__checks{columns:1}}'
+      '@media (max-width:860px){.oprf-df__panel{grid-template-columns:1fr;gap:8px;padding:24px}}',
+      '@media (max-width:560px){.oprf-df__panel{padding:0;border:0;background:none}.oprf-df__checks{columns:1}}'
     ].join('\n');
     var style = document.createElement('style');
     style.id = 'oprf-df-styles';
