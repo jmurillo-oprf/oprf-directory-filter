@@ -1,5 +1,5 @@
 /*!
- * OPRF Chamber directory filter, v1.2
+ * OPRF Chamber directory filter, v1.3
  * A stopgap until ChamberHive adds combined filters to the directory page.
  *
  * Two modes, set on the script tag:
@@ -26,13 +26,18 @@
 (function () {
   'use strict';
 
+  // The site uses Turbo, which swaps pages without reloading the window and
+  // runs this script again on every visit. So the guard below belongs to the
+  // script tag, not the window: a window-wide guard left an empty box on the
+  // second visit to a page.
   var script = document.currentScript || findScript();
-  var MODE = script && script.getAttribute('data-mode') === 'bar' ? 'bar' : 'panel';
-  var GUARD = '__oprfDirectoryFilter_' + MODE;
-  if (window[GUARD]) {
-    return;
+  if (script) {
+    if (script.oprfStarted) { return; }
+    script.oprfStarted = true;
+    // A copy from a page Turbo already swapped out: the live copy runs too.
+    if (!document.documentElement.contains(script)) { return; }
   }
-  window[GUARD] = true;
+  var MODE = script && script.getAttribute('data-mode') === 'bar' ? 'bar' : 'panel';
 
   var DIRECTORY_PATH = '/directory';
   var RESULTS_PATH = '/find-a-business';
@@ -138,14 +143,30 @@
   function createMount() {
     var node = document.createElement('div');
     node.className = P;
+    var parent;
     if (window.OPRF_DF_MOUNT && window.OPRF_DF_MOUNT.appendChild) {
-      window.OPRF_DF_MOUNT.appendChild(node);
+      parent = window.OPRF_DF_MOUNT;
+      clearOld(parent);
+      parent.appendChild(node);
     } else if (script && script.parentNode && document.body && document.body.contains(script)) {
-      script.parentNode.insertBefore(node, script);
+      parent = script.parentNode;
+      clearOld(parent);
+      parent.insertBefore(node, script);
     } else {
-      (document.querySelector('main') || document.body).appendChild(node);
+      parent = document.querySelector('main') || document.body;
+      clearOld(parent);
+      parent.appendChild(node);
     }
     return node;
+  }
+
+  // When visitors come back to a page, Turbo shows its saved copy, which
+  // still holds the old panel or bar but none of its behavior. Remove it.
+  function clearOld(parent) {
+    var old = parent.querySelectorAll('.' + P);
+    for (var i = 0; i < old.length; i++) {
+      if (old[i].parentNode === parent) { parent.removeChild(old[i]); }
+    }
   }
 
   function emptyState() {
@@ -365,7 +386,12 @@
     form.addEventListener('submit', function (e) {
       e.preventDefault();
       state.q = q.value.trim();
-      window.location.href = withQuery(RESULTS_PATH, 1);
+      var url = withQuery(RESULTS_PATH, 1);
+      if (window.Turbo && typeof window.Turbo.visit === 'function') {
+        window.Turbo.visit(url);
+      } else {
+        window.location.href = url;
+      }
     });
 
     inner.appendChild(title);
@@ -526,7 +552,9 @@
   function syncUrl() {
     if (!window.history || !window.history.replaceState) { return; }
     var query = buildParams(1).toString();
-    window.history.replaceState(null, '', window.location.pathname + (query ? '?' + query : '') + window.location.hash);
+    // Keep the existing history state: Turbo stores what it needs for the
+    // Back button there.
+    window.history.replaceState(window.history.state, '', window.location.pathname + (query ? '?' + query : '') + window.location.hash);
   }
 
   function prettify(slug) {
