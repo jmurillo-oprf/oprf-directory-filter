@@ -1,5 +1,5 @@
 /*!
- * OPRF Chamber directory filter, v1.3
+ * OPRF Chamber directory filter, v1.4
  * A stopgap until ChamberHive adds combined filters to the directory page.
  *
  * Two modes, set on the script tag:
@@ -600,6 +600,13 @@
         if (slug) { add(slug, (links[j].getAttribute('title') || links[j].textContent).trim(), true); }
       }
     }
+    // The directory ChamberHive rebuilt in Nov 2026 marks each group link
+    // with site-category-link--group instead of listing groups under a label.
+    var groupLinks = doc.querySelectorAll('a.site-category-link--group');
+    for (var g = 0; g < groupLinks.length; g++) {
+      var groupSlug = slugOf(groupLinks[g]);
+      if (groupSlug) { add(groupSlug, (groupLinks[g].getAttribute('title') || groupLinks[g].textContent).trim(), true); }
+    }
     GROUPS.forEach(function (g) { add(g[0], g[1], false); });
     var other = { slug: '', name: 'Other', subs: [] };
     var items = doc.querySelectorAll('a[data-directory-category-filter-target="item"]');
@@ -608,7 +615,7 @@
       var itemName = (items[k].getAttribute('title') || '').trim();
       if (!itemSlug || !itemName) { continue; }
       var span = items[k].querySelector('.site-muted');
-      var groupName = span ? span.textContent.replace(/^[\s·]+/, '').trim() : '';
+      var groupName = span ? span.textContent.replace(/^[\s·]+/, '').trim() : groupFromFilterText(items[k], groups);
       (found[groupName] || other).subs.push({ slug: itemSlug, name: itemName });
     }
     groups = groups.filter(function (g) { return g.fromPage || g.subs.length || g.slug === state.category; });
@@ -620,6 +627,22 @@
       groups.push(other);
     }
     return groups;
+  }
+
+  // In the rebuilt directory, a category's search text is its own name
+  // followed by its group's name ("arts classes arts & culture"). The
+  // longest group name that ends the text is the category's group.
+  function groupFromFilterText(item, groups) {
+    var text = (item.getAttribute('data-directory-category-filter-text-value') || '').toLowerCase().trim();
+    var best = '';
+    for (var i = 0; i < groups.length; i++) {
+      var name = groups[i].name.toLowerCase();
+      if (text.length > name.length && text.slice(-name.length) === name &&
+          text.charAt(text.length - name.length - 1) === ' ' && name.length > best.length) {
+        best = groups[i].name;
+      }
+    }
+    return best;
   }
 
   function fillCategories(groups) {
