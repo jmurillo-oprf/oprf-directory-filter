@@ -1,5 +1,5 @@
 /*!
- * OPRF Chamber directory filter, v1.4
+ * OPRF Chamber directory filter, v1.5
  * A stopgap until ChamberHive adds combined filters to the directory page.
  *
  * Two modes, set on the script tag:
@@ -119,6 +119,7 @@
   var nextPage = 2;
   var lastUrl = DIRECTORY_PATH;
   var categoriesFilled = false;
+  var categoriesRequested = false;
 
   var mount = createMount();
   injectStyles();
@@ -432,6 +433,7 @@
     controller = ('AbortController' in window) ? new AbortController() : null;
     var url = withQuery(DIRECTORY_PATH, page);
     lastUrl = withQuery(DIRECTORY_PATH, 1);
+    var unfiltered = url === DIRECTORY_PATH;
     fetch(url, { credentials: 'same-origin', signal: controller ? controller.signal : undefined })
       .then(function (response) {
         if (!response.ok) { throw new Error('HTTP ' + response.status); }
@@ -440,8 +442,14 @@
       .then(function (html) {
         var doc = new DOMParser().parseFromString(html, 'text/html');
         if (!categoriesFilled) {
-          var groups = parseCategories(doc);
-          fillCategories(groups.length ? groups : fallbackGroups());
+          // The rebuilt directory lists only the categories in the current
+          // results, so a filtered page would leave most categories out.
+          if (unfiltered) {
+            var groups = parseCategories(doc);
+            fillCategories(groups.length ? groups : fallbackGroups());
+          } else {
+            loadAllCategories();
+          }
         }
         var tiles = doc.querySelectorAll('a.site-tile');
         var text = ((doc.body && doc.body.textContent) || '').replace(/\s+/g, ' ');
@@ -463,6 +471,24 @@
         if (err && err.name === 'AbortError') { return; }
         if (!categoriesFilled) { fillCategories(fallbackGroups()); }
         showError();
+      });
+  }
+
+  function loadAllCategories() {
+    if (categoriesRequested) { return; }
+    categoriesRequested = true;
+    fetch(DIRECTORY_PATH, { credentials: 'same-origin' })
+      .then(function (response) {
+        if (!response.ok) { throw new Error('HTTP ' + response.status); }
+        return response.text();
+      })
+      .then(function (html) {
+        if (categoriesFilled) { return; }
+        var groups = parseCategories(new DOMParser().parseFromString(html, 'text/html'));
+        fillCategories(groups.length ? groups : fallbackGroups());
+      })
+      .catch(function () {
+        if (!categoriesFilled) { fillCategories(fallbackGroups()); }
       });
   }
 
